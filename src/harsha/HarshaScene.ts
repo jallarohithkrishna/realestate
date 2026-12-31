@@ -115,7 +115,6 @@ export class HarshaScene {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x0b0b0c, 0.0085);
     this.towerRoot = new THREE.Group();
     this.scene.add(this.towerRoot);
 
@@ -268,16 +267,16 @@ export class HarshaScene {
 
       const concreteMat = new THREE.MeshStandardMaterial({
         map: concreteTex,
-        color: 0x8a8f98,
-        roughness: 0.82,
-        metalness: 0.08,
+        color: 0xa2a8b2,
+        roughness: 0.72,
+        metalness: 0.12,
         transparent: true,
         opacity: 1,
       });
       const glassMat = new THREE.MeshStandardMaterial({
-        color: 0x12161d,
-        roughness: 0.1,
-        metalness: 0.9,
+        color: 0x161d28,
+        roughness: 0.08,
+        metalness: 0.92,
         transparent: true,
         opacity: 1,
       });
