@@ -377,23 +377,11 @@ export class HarshaScene {
   public setScrollProgress(p: number) {
     this.progress = Math.max(0, Math.min(1, p));
 
-    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }, idx) => {
-      const t = idx === 0
-        ? 1
-        : THREE.MathUtils.clamp(
-            (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
-            0,
-            1
-          );
-      // Drop down along guide lines into place
-      group.position.y = cfg.yStart + (1 - t) * 28;
-      // Fill with solid concrete/glass after arriving
-      const solidOpacity = idx === 0 ? 1 : THREE.MathUtils.clamp((t - 0.4) / 0.6, 0, 1);
-      solidMats.forEach((m) => (m.opacity = solidOpacity));
-
-      const edgeOpacity = t > 0.01 ? Math.max(0, 1 - solidOpacity) : 0.15;
-      (redHalo.material as LineMaterial).opacity = edgeOpacity;
-      (whiteCore.material as LineMaterial).opacity = edgeOpacity;
+    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }) => {
+      group.position.y = cfg.yStart;
+      solidMats.forEach((m) => (m.opacity = 1));
+      (redHalo.material as LineMaterial).opacity = 0;
+      (whiteCore.material as LineMaterial).opacity = 0;
     });
 
     // Base light points switch on one by one
