@@ -1,15 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { auth, db } from '../firebase';
-import { 
-  collection, 
-  query, 
-  where, 
-  getDocs, 
-  onSnapshot,
-  doc,
-  getDoc
-} from 'firebase/firestore';
+import { awsAuth as auth, awsApi } from '../aws';
 import { 
   Building2, 
   Calendar, 
@@ -65,47 +56,35 @@ export default function SellerDashboard() {
 
     // Fetch Seller Data
     const fetchSellerData = async () => {
-      const docRef = doc(db, 'sellers', user.uid);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const data = docSnap.data();
+      try {
+        const data = await awsApi.getUser(user.uid);
         if (!data.mobile || !data.address || !/^\d{10}$/.test(data.mobile)) {
           navigate('/seller/complete-profile');
           return;
         }
         setSellerData(data);
-      } else {
-        // Doc doesn't exist at all, definitely need to complete profile
+      } catch {
         navigate('/seller/complete-profile');
       }
     };
     fetchSellerData();
 
-    // Listen for Properties
-    const qProps = query(collection(db, 'properties'), where('sellerUid', '==', user.uid));
-    const unsubscribeProps = onSnapshot(qProps, (snapshot) => {
-      const propsData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Property[];
-      setProperties(propsData);
-    });
-
-    // Listen for Appointments
-    const qApps = query(collection(db, 'appointments'), where('sellerUid', '==', user.uid));
-    const unsubscribeApps = onSnapshot(qApps, (snapshot) => {
-      const appsData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Appointment[];
-      setAppointments(appsData);
-      setLoading(false);
-    });
-
-    return () => {
-      unsubscribeProps();
-      unsubscribeApps();
+    // Load Properties & Appointments from AWS
+    const loadDashboardData = async () => {
+      try {
+        const [allProps, allApps] = await Promise.all([
+          awsApi.getProperties(),
+          awsApi.getInquiries(),
+        ]);
+        setProperties(allProps.filter((p: any) => p.sellerUid === user.uid) as Property[]);
+        setAppointments(allApps.filter((a: any) => a.sellerUid === user.uid) as Appointment[]);
+      } catch (err) {
+        console.error('Failed to load seller dashboard data:', err);
+      } finally {
+        setLoading(false);
+      }
     };
+    loadDashboardData();
   }, [navigate]);
 
   const handleLogout = () => {

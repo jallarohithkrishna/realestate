@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Bed, Bath, Square, ArrowRight, MapPin, Search, User, Filter, X, Home, IndianRupee, Map as MapIcon, LayoutGrid } from 'lucide-react';
 import PropertyMap from './PropertyMap';
-import { collection, onSnapshot, query, orderBy, addDoc, serverTimestamp, getDocs, limit, updateDoc, doc } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { awsAuth as auth, awsApi } from '../aws';
 import { useNavigate } from 'react-router-dom';
 
 enum OperationType {
@@ -311,50 +310,41 @@ export default function FeaturedListings({ searchTerm, setSearchTerm }: Featured
   const navigate = useNavigate();
 
   useEffect(() => {
-    const propertiesCol = collection(db, 'properties');
-    const q = query(propertiesCol, orderBy('createdAt', 'desc'));
-    
-    const unsubscribe = onSnapshot(q, async (snapshot) => {
-      if (snapshot.empty) {
-        console.log("Database empty, seeding demo properties...");
-        try {
+    let active = true;
+    async function loadProperties() {
+      try {
+        let data = await awsApi.getProperties();
+        if (data.length === 0) {
           for (const prop of DEMO_PROPERTIES) {
-            await addDoc(propertiesCol, {
+            const created = await awsApi.createProperty({
               ...prop,
-              createdAt: serverTimestamp(),
-              authorUid: 'system'
+              createdAt: new Date().toISOString(),
+              authorUid: 'system',
             });
+            data.push(created);
           }
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, 'properties');
         }
-        setLoading(false);
-      } else {
-        const propertyData = snapshot.docs.map(docSnap => {
-          const data = docSnap.data();
-          let price = data.price || '';
-          
-          // Migration: Display rupee symbol instead of dollar if present
+        const propertyData = data.map((item: any) => {
+          let price = item.price || '';
           if (typeof price === 'string' && price.startsWith('$')) {
             price = price.replace('$', '₹');
           }
-
-          return {
-            id: docSnap.id,
-            ...data,
-            price
-          } as Property;
+          return { ...item, price } as Property;
         });
-        setProperties(propertyData);
-        setFilteredProperties(propertyData);
-        setLoading(false);
+        if (active) {
+          setProperties(propertyData);
+          setFilteredProperties(propertyData);
+        }
+      } catch (err) {
+        console.error('Failed to load properties:', err);
+      } finally {
+        if (active) setLoading(false);
       }
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'properties');
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+    }
+    loadProperties();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

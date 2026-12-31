@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, addDoc, serverTimestamp, setDoc, doc, getDoc } from 'firebase/firestore';
-import { db, auth, storage } from '../firebase';
-import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { ref, uploadBytes, getDownloadURL, uploadBytesResumable } from 'firebase/storage';
+import { awsAuth as auth, awsApi } from '../aws';
 import { ArrowLeft, Plus, Minus, Image as ImageIcon, MapPin, IndianRupee, Type, AlignLeft, LogOut, User, Navigation, Search, Maximize2, Minimize2, Layers, RotateCcw, Check, ChevronLeft, Bed, Square, Home, Waves, Dumbbell, Film, Cpu, Wine, Leaf, ArrowUpSquare, Users, Shield, Zap, Car, Building } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -439,18 +436,7 @@ export default function AddProperty() {
 
 
   const handleGoogleLogin = async () => {
-    // Redundant for Seller Portal, but keeping for compatibility if ever used as standalone
-    const provider = new GoogleAuthProvider();
-    setAuthError('');
-    setLoggingIn(true);
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (error: any) {
-      console.error("Login failed:", error);
-      setAuthError(error.message);
-    } finally {
-      setLoggingIn(false);
-    }
+    navigate('/seller/login');
   };
 
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -582,11 +568,11 @@ export default function AddProperty() {
         lat: finalLat,
         lng: finalLng,
         sellerUid: user.uid,
-        createdAt: serverTimestamp(),
+        createdAt: new Date().toISOString(),
         status: 'active'
       };
 
-      await addDoc(collection(db, 'properties'), docData);
+      await awsApi.createProperty(docData);
       setUploadProgress(100);
       alert("Success! Your luxury property has been listed.");
       navigate('/seller/dashboard');

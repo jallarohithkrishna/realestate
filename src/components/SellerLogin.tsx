@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { auth, db } from '../firebase';
-import { 
-  createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword, 
-  updateProfile,
-  GoogleAuthProvider,
-  signInWithPopup
-} from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { awsAuth, awsApi } from '../aws';
 import { Mail, Lock, Phone, MapPin, Loader2, ArrowLeft, Sparkles, ChevronRight } from 'lucide-react';
 
 export default function SellerLogin() {
@@ -48,28 +40,7 @@ export default function SellerLogin() {
   };
 
   const handleGoogleLogin = async () => {
-    setGoogleLoading(true);
-    setError('');
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      // Check if seller profile exists
-      const docRef = doc(db, 'sellers', user.uid);
-      const docSnap = await getDoc(docRef);
-
-      if (!docSnap.exists()) {
-        // New user or missing profile, redirect to complete profile
-        navigate('/seller/complete-profile');
-      } else {
-        navigate('/seller/dashboard');
-      }
-    } catch (err: any) {
-      setError(getErrorMessage(err.code));
-    } finally {
-      setGoogleLoading(false);
-    }
+    setError('Please sign in with your email and password.');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,7 +51,7 @@ export default function SellerLogin() {
     try {
       if (isLogin) {
         // Login
-        await signInWithEmailAndPassword(auth, formData.email, formData.password);
+        await awsAuth.signIn(formData.email, formData.password);
         navigate('/seller/dashboard');
       } else {
         // Signup
@@ -91,21 +62,11 @@ export default function SellerLogin() {
           throw new Error('Address is required.');
         }
 
-        const userCredential = await createUserWithEmailAndPassword(
-          auth, 
-          formData.email, 
-          formData.password
-        );
-        
-        const user = userCredential.user;
+        await awsAuth.signUp(formData.email, formData.password, formData.displayName);
+        const user = await awsAuth.signIn(formData.email, formData.password);
 
-        // Update Auth Profile
-        await updateProfile(user, {
-          displayName: formData.displayName
-        });
-
-        // Store additional info in Firestore
-        await setDoc(doc(db, 'sellers', user.uid), {
+        // Store additional info in DynamoDB
+        await awsApi.saveUser(user.uid, {
           uid: user.uid,
           email: formData.email,
           mobile: formData.mobile,
@@ -118,7 +79,7 @@ export default function SellerLogin() {
         navigate('/seller/dashboard');
       }
     } catch (err: any) {
-      setError(getErrorMessage(err.code) || err.message);
+      setError(err.message || getErrorMessage(err.code));
     } finally {
       setLoading(false);
     }

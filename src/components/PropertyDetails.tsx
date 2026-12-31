@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { db, auth } from '../firebase';
+import { awsAuth as auth, awsApi } from '../aws';
 import { ArrowLeft, MapPin, IndianRupee, Info, Navigation, ExternalLink, Layers, Plus, Minus, Bed, Square, User, Home, Check, Calendar, Mail, Phone, Shield, Zap, Car, Tv, Waves, Dumbbell, Sparkles, Heart, Users, AlignLeft, Lock } from 'lucide-react';
 
 enum OperationType {
@@ -101,10 +99,8 @@ export default function PropertyDetails() {
     async function fetchProperty() {
       if (!id) return;
         try {
-          const docRef = doc(db, 'properties', id);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            const data = docSnap.data();
+          const data = await awsApi.getProperty(id);
+          if (data) {
             let price = data.price || '';
 
             // Migration: Display rupee symbol instead of dollar if present
@@ -112,9 +108,9 @@ export default function PropertyDetails() {
               price = price.replace('$', '₹');
             }
 
-            const fetchedProperty = { 
-              id: docSnap.id, 
-              ...data, 
+            const fetchedProperty = {
+              id: data.id || id,
+              ...data,
               price,
               lat: data.lat ? parseFloat(String(data.lat)) : undefined,
               lng: data.lng ? parseFloat(String(data.lng)) : undefined
@@ -122,7 +118,7 @@ export default function PropertyDetails() {
             setProperty(fetchedProperty);
           }
         } catch (error) {
-          handleFirestoreError(error, OperationType.GET, `properties/${id}`);
+          console.error('Error fetching property:', error);
         } finally {
           setLoading(false);
         }
@@ -133,12 +129,7 @@ export default function PropertyDetails() {
   }, [id]);
 
   const handleLogin = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (err: any) {
-      alert("Login failed: " + err.message);
-    }
+    navigate('/seller/login');
   };
 
   if (loading) {
@@ -326,11 +317,11 @@ export default function PropertyDetails() {
                          date: formData.get('viewingDate') as string,
                          time: formData.get('viewingTime') as string,
                          status: 'pending',
-                         createdAt: serverTimestamp()
+                         createdAt: new Date().toISOString()
                        };
 
                        try {
-                         await addDoc(collection(db, 'appointments'), appointmentData);
+                         await awsApi.createInquiry(appointmentData);
                          alert("Appointment requested successfully! The seller will contact you to confirm.");
                          form.reset();
                        } catch (error: any) {

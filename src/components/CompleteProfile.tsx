@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { auth, db } from '../firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { awsAuth as auth, awsApi } from '../aws';
 import { Phone, MapPin, Loader2, ArrowLeft, CheckCircle } from 'lucide-react';
 
 export default function CompleteProfile() {
@@ -40,8 +39,8 @@ export default function CompleteProfile() {
         throw new Error('Address is required.');
       }
 
-      // Store additional info in Firestore
-      await setDoc(doc(db, 'sellers', user.uid), {
+      // Store additional info in DynamoDB
+      await awsApi.saveUser(user.uid, {
         uid: user.uid,
         email: user.email,
         mobile: formData.mobile,

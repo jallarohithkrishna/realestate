@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import { Plus, User, LogOut } from 'lucide-react';
-import { auth } from './firebase';
+import { awsAuth as auth } from './aws';
 import Hero from './components/Hero';
 import FeaturedListings from './components/FeaturedListings';
 import LuxuryExperience from './components/LuxuryExperience';
