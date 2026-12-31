@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
@@ -134,6 +135,34 @@ export class HarshaScene {
       0.82
     );
     this.composer.addPass(this.bloomPass);
+
+    const colorGradePass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+        void main() {
+          vec4 col = texture2D(tDiffuse, vUv);
+          // Filmic S-curve contrast + cool dusk shadows / warm highlights
+          col.rgb = pow(col.rgb, vec3(0.95));
+          vec3 shadows = vec3(0.02, 0.03, 0.05);
+          vec3 highlights = vec3(1.04, 1.01, 0.98);
+          float luma = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+          col.rgb = mix(col.rgb + shadows * (1.0 - luma), col.rgb * highlights, luma);
+          gl_FragColor = col;
+        }
+      `,
+    });
+    this.composer.addPass(colorGradePass);
     this.composer.addPass(new OutputPass());
 
     this.redSpot = new THREE.SpotLight(0xd7261e, 95, 110, Math.PI / 6, 0.55, 1.2);
@@ -151,7 +180,8 @@ export class HarshaScene {
   }
 
   private buildLights() {
-    this.scene.add(new THREE.AmbientLight(0x2a303c, 0.95));
+    this.scene.add(new THREE.HemisphereLight(0x3b4963, 0x141518, 0.85));
+    this.scene.add(new THREE.AmbientLight(0x2a303c, 0.65));
     const key = new THREE.DirectionalLight(0xe6ecf5, 2.8);
     key.position.set(35, 80, 30);
     key.castShadow = true;
