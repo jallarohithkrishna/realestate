@@ -88,6 +88,10 @@ export class HarshaScene {
   }[] = [];
   private baseLights: THREE.Mesh[] = [];
   private redSpot: THREE.SpotLight;
+  private lightningLight: THREE.PointLight;
+  private lightningBolt: THREE.Line;
+  private nextLightningTime = 2.5;
+  private lightningFlash = 0;
   private dustPoints: THREE.Points;
   private mouseTarget = new THREE.Vector2(0, 0);
   private mouseCurrent = new THREE.Vector2(0, 0);
@@ -137,6 +141,11 @@ export class HarshaScene {
     this.composer.addPass(new OutputPass());
 
     this.redSpot = new THREE.SpotLight(0xd7261e, 95, 110, Math.PI / 6, 0.55, 1.2);
+    this.lightningLight = new THREE.PointLight(0x9bb8ff, 0, 320, 1.2);
+    this.lightningBolt = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: 0 })
+    );
     this.dustPoints = new THREE.Points();
 
     this.buildLights();
@@ -171,6 +180,10 @@ export class HarshaScene {
     this.redSpot.target.position.set(0, 18, 0);
     this.scene.add(this.redSpot);
     this.scene.add(this.redSpot.target);
+
+    this.lightningLight.position.set(-45, 95, -95);
+    this.scene.add(this.lightningLight);
+    this.scene.add(this.lightningBolt);
   }
 
   private buildEnvironment() {
@@ -377,11 +390,23 @@ export class HarshaScene {
   public setScrollProgress(p: number) {
     this.progress = Math.max(0, Math.min(1, p));
 
-    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }) => {
-      group.position.y = cfg.yStart;
-      solidMats.forEach((m) => (m.opacity = 1));
-      (redHalo.material as LineMaterial).opacity = 0;
-      (whiteCore.material as LineMaterial).opacity = 0;
+    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }, idx) => {
+      const t = idx === 0
+        ? 1
+        : THREE.MathUtils.clamp(
+            (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
+            0,
+            1
+          );
+      // Drop down along guide lines into place
+      group.position.y = cfg.yStart + (1 - t) * 28;
+      // Fill with solid concrete/glass after arriving
+      const solidOpacity = idx === 0 ? 1 : THREE.MathUtils.clamp((t - 0.4) / 0.6, 0, 1);
+      solidMats.forEach((m) => (m.opacity = solidOpacity));
+
+      const edgeOpacity = t > 0.01 ? Math.max(0, 1 - solidOpacity) : 0.15;
+      (redHalo.material as LineMaterial).opacity = edgeOpacity;
+      (whiteCore.material as LineMaterial).opacity = edgeOpacity;
     });
 
     // Base light points switch on one by one
@@ -424,7 +449,34 @@ export class HarshaScene {
       this.animId = requestAnimationFrame(loop);
       this.mouseCurrent.lerp(this.mouseTarget, 0.05);
       this.redSpot.position.x = -14 + this.mouseCurrent.x * 5;
-      this.dustPoints.rotation.y = this.clock.getElapsedTime() * 0.015;
+      const elapsed = this.clock.getElapsedTime();
+      this.dustPoints.rotation.y = elapsed * 0.015;
+
+      // Distant thunderstorm lightning flashes
+      if (elapsed > this.nextLightningTime) {
+        this.lightningFlash = 1.0;
+        this.nextLightningTime = elapsed + 3.2 + Math.random() * 4.5;
+        const bx = (Math.random() - 0.5) * 140;
+        const bz = -95 - Math.random() * 45;
+        const pts: THREE.Vector3[] = [];
+        let cx = bx;
+        for (let i = 0; i <= 8; i++) {
+          const cy = 135 - i * 15;
+          cx += (Math.random() - 0.5) * 10;
+          pts.push(new THREE.Vector3(cx, cy, bz));
+        }
+        this.lightningBolt.geometry.dispose();
+        this.lightningBolt.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        this.lightningLight.position.set(bx, 100, bz + 15);
+      }
+      if (this.lightningFlash > 0.01) {
+        this.lightningFlash *= 0.84;
+        this.lightningLight.intensity = this.lightningFlash * 18;
+        (this.lightningBolt.material as THREE.LineBasicMaterial).opacity = this.lightningFlash;
+      } else {
+        this.lightningLight.intensity = 0;
+        (this.lightningBolt.material as THREE.LineBasicMaterial).opacity = 0;
+      }
 
       // Reverse camera: start wide outside showing the full tower, then zoom in as you scroll
       const p = this.progress;
