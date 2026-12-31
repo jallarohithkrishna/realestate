@@ -47,18 +47,18 @@ function createBoxLine2(w: number, h: number, d: number, color: number, linewidt
   const hw = w / 2;
   const hd = d / 2;
   const pts = [
-    -hw, 0, -hd,  hw, 0, -hd,
-     hw, 0, -hd,  hw, 0,  hd,
-     hw, 0,  hd, -hw, 0,  hd,
-    -hw, 0,  hd, -hw, 0, -hd,
-    -hw, h, -hd,  hw, h, -hd,
-     hw, h, -hd,  hw, h,  hd,
-     hw, h,  hd, -hw, h,  hd,
-    -hw, h,  hd, -hw, h, -hd,
+    -hw, 0, -hd, hw, 0, -hd,
+    hw, 0, -hd, hw, 0, hd,
+    hw, 0, hd, -hw, 0, hd,
+    -hw, 0, hd, -hw, 0, -hd,
+    -hw, h, -hd, hw, h, -hd,
+    hw, h, -hd, hw, h, hd,
+    hw, h, hd, -hw, h, hd,
+    -hw, h, hd, -hw, h, -hd,
     -hw, 0, -hd, -hw, h, -hd,
-     hw, 0, -hd,  hw, h, -hd,
-     hw, 0,  hd,  hw, h,  hd,
-    -hw, 0,  hd, -hw, h,  hd,
+    hw, 0, -hd, hw, h, -hd,
+    hw, 0, hd, hw, h, hd,
+    -hw, 0, hd, -hw, h, hd,
   ];
   const geo = new LineSegmentsGeometry();
   geo.setPositions(pts);
@@ -152,6 +152,7 @@ export class HarshaScene {
     this.buildEnvironment();
     this.buildTowerVolumes();
     this.buildDust();
+    this.setScrollProgress(0);
 
     window.addEventListener('resize', this.onResize);
     window.addEventListener('mousemove', this.onMouseMove);
@@ -394,10 +395,10 @@ export class HarshaScene {
       const t = idx === 0
         ? 1
         : THREE.MathUtils.clamp(
-            (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
-            0,
-            1
-          );
+          (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
+          0,
+          1
+        );
       // Drop down along guide lines into place
       group.position.y = cfg.yStart + (1 - t) * 28;
       // Fill with solid concrete/glass after arriving
