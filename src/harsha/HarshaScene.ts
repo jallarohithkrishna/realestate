@@ -378,23 +378,18 @@ export class HarshaScene {
   public setScrollProgress(p: number) {
     this.progress = Math.max(0, Math.min(1, p));
 
-    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }, idx) => {
-      const t = idx === 0
-        ? 1
-        : THREE.MathUtils.clamp(
-            (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
-            0,
-            1
-          );
-      // Drop down along guide lines into place
-      group.position.y = cfg.yStart + (1 - t) * 28;
-      // Fill with solid concrete/glass after arriving
-      const solidOpacity = idx === 0 ? 1 : THREE.MathUtils.clamp((t - 0.4) / 0.6, 0, 1);
-      solidMats.forEach((m) => (m.opacity = solidOpacity));
+    // Blueprint transparent-wireframe transition around Stop 4 (0.58 - 0.85)
+    let bp = 0;
+    if (this.progress > 0.58 && this.progress < 0.85) {
+      bp = 1 - Math.abs(this.progress - 0.715) / 0.135;
+    }
 
-      const edgeOpacity = t > 0.01 ? Math.max(0, 1 - solidOpacity) : 0.15;
-      (redHalo.material as LineMaterial).opacity = edgeOpacity;
-      (whiteCore.material as LineMaterial).opacity = edgeOpacity;
+    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }) => {
+      group.position.y = cfg.yStart;
+      const solidOpacity = 1 - bp * 0.85;
+      solidMats.forEach((m) => (m.opacity = solidOpacity));
+      (redHalo.material as LineMaterial).opacity = bp;
+      (whiteCore.material as LineMaterial).opacity = bp * 0.85;
     });
 
     // Base light points switch on one by one
