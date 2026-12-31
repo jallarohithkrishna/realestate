@@ -77,6 +77,7 @@ export class HarshaScene {
   private composer: EffectComposer;
   private bloomPass: UnrealBloomPass;
   private scene: THREE.Scene;
+  private towerRoot: THREE.Group;
   private camera: THREE.PerspectiveCamera;
   private volumeGroups: {
     group: THREE.Group;
@@ -114,6 +115,8 @@ export class HarshaScene {
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x0b0b0c, 0.0085);
+    this.towerRoot = new THREE.Group();
+    this.scene.add(this.towerRoot);
 
     this.camera = new THREE.PerspectiveCamera(
       this.isMobile ? 54 : 42,
@@ -339,7 +342,7 @@ export class HarshaScene {
       group.add(redHalo);
       group.add(whiteCore);
 
-      this.scene.add(group);
+      this.towerRoot.add(group);
       this.volumeGroups.push({
         group,
         solidMats: volumeMats,
@@ -444,10 +447,12 @@ export class HarshaScene {
 
       if (p > 0.85) {
         const pull = (p - 0.85) / 0.15;
-        camY = THREE.MathUtils.lerp(86, 54, pull);
-        camZ = THREE.MathUtils.lerp(42 * dScale, 118 * dScale, pull);
+        camY = THREE.MathUtils.lerp(86, 48, pull);
+        camZ = THREE.MathUtils.lerp(42 * dScale, 155 * dScale, pull);
         lookY = THREE.MathUtils.lerp(78, 48, pull);
       }
+
+      this.towerRoot.rotation.y = p * Math.PI * 1.5 + this.clock.getElapsedTime() * 0.12;
 
       this.camera.position.set(this.mouseCurrent.x * 1.2, camY - this.mouseCurrent.y * 0.5, camZ);
       this.camera.lookAt(0, lookY, 0);
