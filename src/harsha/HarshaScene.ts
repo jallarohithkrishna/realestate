@@ -19,7 +19,7 @@ interface VolumeConfig {
 
 const FLOOR_H = 3.0;
 const VOLUMES: VolumeConfig[] = [
-  { name: 'The Podium', floors: 4, width: 15, depth: 12, yStart: 0, unlockStart: 0.05, unlockEnd: 0.25 },
+  { name: 'The Podium', floors: 4, width: 15, depth: 12, yStart: 0, unlockStart: 0.0, unlockEnd: 0.18 },
   { name: 'Middle Floors', floors: 14, width: 11.5, depth: 9.5, yStart: 12, unlockStart: 0.26, unlockEnd: 0.50 },
   { name: 'Sky Floors', floors: 11, width: 9.6, depth: 8.2, yStart: 54, unlockStart: 0.51, unlockEnd: 0.74 },
   { name: 'The Crown', floors: 3, width: 8.0, depth: 7.0, yStart: 87, unlockStart: 0.75, unlockEnd: 0.90 },
@@ -106,8 +106,10 @@ export class HarshaScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setClearColor(0x0b0b0c, 1);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = this.isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.18;
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -145,9 +147,17 @@ export class HarshaScene {
   }
 
   private buildLights() {
-    this.scene.add(new THREE.AmbientLight(0x1f232b, 0.65));
-    const key = new THREE.DirectionalLight(0xdbe3f0, 1.85);
+    this.scene.add(new THREE.AmbientLight(0x1f232b, 0.55));
+    const key = new THREE.DirectionalLight(0xdbe3f0, 2.2);
     key.position.set(35, 80, 30);
+    key.castShadow = true;
+    key.shadow.mapSize.set(this.isMobile ? 512 : 1024, this.isMobile ? 512 : 1024);
+    key.shadow.camera.near = 5;
+    key.shadow.camera.far = 200;
+    key.shadow.camera.left = -40;
+    key.shadow.camera.right = 40;
+    key.shadow.camera.top = 110;
+    key.shadow.camera.bottom = -10;
     this.scene.add(key);
 
     const rim = new THREE.DirectionalLight(0x4b5563, 0.75);
@@ -161,6 +171,14 @@ export class HarshaScene {
   }
 
   private buildEnvironment() {
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(240, 240),
+      new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.9, metalness: 0.05 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
     const grid = new THREE.GridHelper(160, 40, 0x262930, 0x16181d);
     grid.position.y = 0.02;
     this.scene.add(grid);
@@ -237,18 +255,30 @@ export class HarshaScene {
         opacity: 0,
       });
 
-      const slabGeo = new THREE.BoxGeometry(cfg.width, 0.32, cfg.depth);
-      const coreGeo = new THREE.BoxGeometry(cfg.width - 0.9, FLOOR_H - 0.32, cfg.depth - 0.9);
+      const slabGeo = new THREE.BoxGeometry(cfg.width + 0.8, 0.32, cfg.depth + 0.8);
+      const coreGeo = new THREE.BoxGeometry(cfg.width - 1.1, FLOOR_H - 0.32, cfg.depth - 1.1);
+      const mullionGeo = new THREE.BoxGeometry(0.18, FLOOR_H - 0.32, 0.35);
 
       for (let f = 0; f < cfg.floors; f++) {
         const fy = f * FLOOR_H;
         const slab = new THREE.Mesh(slabGeo, concreteMat);
         slab.position.y = fy + 0.16;
+        slab.castShadow = true;
+        slab.receiveShadow = true;
         group.add(slab);
 
         const core = new THREE.Mesh(coreGeo, glassMat);
         core.position.y = fy + FLOOR_H / 2;
+        core.castShadow = true;
+        core.receiveShadow = true;
         group.add(core);
+
+        for (let m = -2; m <= 2; m++) {
+          const mullion = new THREE.Mesh(mullionGeo, concreteMat);
+          mullion.position.set(m * (cfg.width / 5), fy + FLOOR_H / 2, cfg.depth / 2 - 0.25);
+          mullion.castShadow = true;
+          group.add(mullion);
+        }
 
         for (let w = 0; w < 3; w++) {
           if ((f + w) % 4 === 0) {
@@ -299,19 +329,21 @@ export class HarshaScene {
   public setScrollProgress(p: number) {
     this.progress = Math.max(0, Math.min(1, p));
 
-    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }) => {
-      const t = THREE.MathUtils.clamp(
-        (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
-        0,
-        1
-      );
+    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }, idx) => {
+      const t = idx === 0
+        ? 1
+        : THREE.MathUtils.clamp(
+            (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
+            0,
+            1
+          );
       // Drop down along guide lines into place
       group.position.y = cfg.yStart + (1 - t) * 28;
       // Fill with solid concrete/glass after arriving
-      const solidOpacity = THREE.MathUtils.clamp((t - 0.45) / 0.55, 0, 1);
+      const solidOpacity = idx === 0 ? 1 : THREE.MathUtils.clamp((t - 0.4) / 0.6, 0, 1);
       solidMats.forEach((m) => (m.opacity = solidOpacity));
 
-      const edgeOpacity = t > 0.01 ? 1 - solidOpacity * 0.7 : 0.15;
+      const edgeOpacity = t > 0.01 ? 1 - solidOpacity * 0.72 : 0.15;
       (redHalo.material as LineMaterial).opacity = edgeOpacity;
       (whiteCore.material as LineMaterial).opacity = edgeOpacity;
     });
