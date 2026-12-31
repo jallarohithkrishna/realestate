@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
 import AuthSelection from './components/AuthSelection';
+import HarshaExperience from './harsha/HarshaExperience';
 
 // Import our interface entry points
 import BuyerInterface from './BuyerInterface';
@@ -15,7 +16,7 @@ export default function App() {
         <div className="min-h-screen bg-slate-950 font-sans">
           <Routes>
             {/* Landing & Selection */}
-            <Route path="/" element={<AuthSelection />} />
+            <Route path="/" element={<HarshaExperience />} />
             <Route path="/selection" element={<AuthSelection />} />
 
             {/* Seller Experience - Grouped under /seller */}
