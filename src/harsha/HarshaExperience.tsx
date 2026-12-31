@@ -3,6 +3,7 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { HarshaScene } from './HarshaScene';
+import { FrameSequenceCanvas } from './FrameSequenceCanvas';
 import { AudioEngine } from './AudioEngine';
 import { getWhatsAppUrl } from './config';
 
@@ -27,6 +28,10 @@ export default function HarshaExperience() {
 
     const scene = new HarshaScene(container);
     sceneRef.current = scene;
+
+    const frameSeq = new FrameSequenceCanvas(container, 240, (available) => {
+      if (available) scene.setPaused(true);
+    });
 
     const audio = new AudioEngine();
     audioRef.current = audio;
@@ -68,6 +73,7 @@ export default function HarshaExperience() {
         const p = self.progress;
         setProgress(p);
         scene.setScrollProgress(p);
+        frameSeq.setProgress(p);
 
         const floorNum = Math.round(p * 30);
         setFloorLabel(floorNum === 0 ? 'G' : String(floorNum));
@@ -92,6 +98,7 @@ export default function HarshaExperience() {
       document.removeEventListener('visibilitychange', onVisibility);
       trigger.kill();
       if (lenis) lenis.destroy();
+      frameSeq.dispose();
       scene.dispose();
       audio.dispose();
     };
