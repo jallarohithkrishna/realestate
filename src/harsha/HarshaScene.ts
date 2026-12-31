@@ -3,8 +3,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { Line2 } from 'three/examples/jsm/lines/Line2.js';
-import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 interface VolumeConfig {
@@ -43,7 +43,7 @@ function createConcreteTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createBoxLine2(w: number, h: number, d: number, color: number, linewidth: number): Line2 {
+function createBoxLine2(w: number, h: number, d: number, color: number, linewidth: number): LineSegments2 {
   const hw = w / 2;
   const hd = d / 2;
   const pts = [
@@ -60,7 +60,7 @@ function createBoxLine2(w: number, h: number, d: number, color: number, linewidt
      hw, 0,  hd,  hw, h,  hd,
     -hw, 0,  hd, -hw, h,  hd,
   ];
-  const geo = new LineGeometry();
+  const geo = new LineSegmentsGeometry();
   geo.setPositions(pts);
   const mat = new LineMaterial({
     color,
@@ -69,7 +69,7 @@ function createBoxLine2(w: number, h: number, d: number, color: number, linewidt
     opacity: 1,
     resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
   });
-  return new Line2(geo, mat);
+  return new LineSegments2(geo, mat);
 }
 
 export class HarshaScene {
@@ -82,8 +82,8 @@ export class HarshaScene {
   private volumeGroups: {
     group: THREE.Group;
     solidMats: THREE.MeshStandardMaterial[];
-    redHalo: Line2;
-    whiteCore: Line2;
+    redHalo: LineSegments2;
+    whiteCore: LineSegments2;
     cfg: VolumeConfig;
   }[] = [];
   private baseLights: THREE.Mesh[] = [];
@@ -391,7 +391,7 @@ export class HarshaScene {
       const solidOpacity = idx === 0 ? 1 : THREE.MathUtils.clamp((t - 0.4) / 0.6, 0, 1);
       solidMats.forEach((m) => (m.opacity = solidOpacity));
 
-      const edgeOpacity = t > 0.01 ? 1 - solidOpacity * 0.72 : 0.15;
+      const edgeOpacity = t > 0.01 ? Math.max(0, 1 - solidOpacity) : 0.15;
       (redHalo.material as LineMaterial).opacity = edgeOpacity;
       (whiteCore.material as LineMaterial).opacity = edgeOpacity;
     });
