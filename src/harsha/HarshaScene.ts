@@ -254,22 +254,16 @@ export class HarshaScene {
         color: 0x8a8f98,
         roughness: 0.82,
         metalness: 0.08,
-        transparent: true,
-        opacity: 0,
       });
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0x12161d,
         roughness: 0.1,
         metalness: 0.9,
-        transparent: true,
-        opacity: 0,
       });
       const litMat = new THREE.MeshStandardMaterial({
         color: 0xf2f0eb,
         emissive: new THREE.Color(0xd7261e),
         emissiveIntensity: 1.6,
-        transparent: true,
-        opacity: 0,
       });
 
       const slabGeo = new THREE.BoxGeometry(cfg.width + 1.0, 0.32, cfg.depth + 1.0);
@@ -282,8 +276,6 @@ export class HarshaScene {
         color: 0x1a1c20,
         roughness: 0.35,
         metalness: 0.85,
-        transparent: true,
-        opacity: 0,
       });
       const volumeMats = [concreteMat, glassMat, litMat, metalMat];
 
@@ -353,8 +345,6 @@ export class HarshaScene {
 
       const redHalo = createBoxLine2(cfg.width + 0.12, h, cfg.depth + 0.12, 0xd7261e, this.isMobile ? 2.5 : 4.5);
       const whiteCore = createBoxLine2(cfg.width + 0.04, h, cfg.depth + 0.04, 0xf2f0eb, this.isMobile ? 1.0 : 1.8);
-      group.add(redHalo);
-      group.add(whiteCore);
 
       this.towerRoot.add(group);
       this.volumeGroups.push({
