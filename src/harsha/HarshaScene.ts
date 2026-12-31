@@ -150,8 +150,8 @@ export class HarshaScene {
   }
 
   private buildLights() {
-    this.scene.add(new THREE.AmbientLight(0x1f232b, 0.55));
-    const key = new THREE.DirectionalLight(0xdbe3f0, 2.2);
+    this.scene.add(new THREE.AmbientLight(0x2a303c, 0.95));
+    const key = new THREE.DirectionalLight(0xe6ecf5, 2.8);
     key.position.set(35, 80, 30);
     key.castShadow = true;
     key.shadow.mapSize.set(this.isMobile ? 512 : 1024, this.isMobile ? 512 : 1024);
@@ -438,18 +438,23 @@ export class HarshaScene {
       this.redSpot.position.x = -14 + this.mouseCurrent.x * 5;
       this.dustPoints.rotation.y = this.clock.getElapsedTime() * 0.015;
 
-      // Camera tilts & rises with volumes, then pulls back at the end to show full height
+      // Reverse camera: start wide outside showing the full tower, then zoom in as you scroll
       const p = this.progress;
       const dScale = this.isMobile ? 1.35 : 1.0;
-      let camY = THREE.MathUtils.lerp(8, 86, Math.min(1, p / 0.85));
-      let camZ = THREE.MathUtils.lerp(36 * dScale, 42 * dScale, Math.min(1, p / 0.85));
-      let lookY = THREE.MathUtils.lerp(14, 78, Math.min(1, p / 0.85));
+      let camY = 48;
+      let camZ = 155 * dScale;
+      let lookY = 48;
 
-      if (p > 0.85) {
-        const pull = (p - 0.85) / 0.15;
-        camY = THREE.MathUtils.lerp(86, 48, pull);
-        camZ = THREE.MathUtils.lerp(42 * dScale, 155 * dScale, pull);
-        lookY = THREE.MathUtils.lerp(78, 48, pull);
+      if (p < 0.2) {
+        const t = p / 0.2;
+        camY = THREE.MathUtils.lerp(48, 12, t);
+        camZ = THREE.MathUtils.lerp(155 * dScale, 38 * dScale, t);
+        lookY = THREE.MathUtils.lerp(48, 10, t);
+      } else {
+        const t = (p - 0.2) / 0.8;
+        camY = THREE.MathUtils.lerp(12, 88, t);
+        camZ = THREE.MathUtils.lerp(38 * dScale, 28 * dScale, t);
+        lookY = THREE.MathUtils.lerp(10, 82, t);
       }
 
       this.towerRoot.rotation.y = p * Math.PI * 1.5 + this.clock.getElapsedTime() * 0.12;
