@@ -143,6 +143,7 @@ export class HarshaScene {
     this.buildEnvironment();
     this.buildTowerVolumes();
     this.buildDust();
+    this.setScrollProgress(0);
 
     window.addEventListener('resize', this.onResize);
     window.addEventListener('mousemove', this.onMouseMove);
@@ -241,21 +242,21 @@ export class HarshaScene {
         roughness: 0.82,
         metalness: 0.08,
         transparent: true,
-        opacity: 0,
+        opacity: 1,
       });
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0x12161d,
         roughness: 0.1,
         metalness: 0.9,
         transparent: true,
-        opacity: 0,
+        opacity: 1,
       });
       const litMat = new THREE.MeshStandardMaterial({
         color: 0xf2f0eb,
         emissive: new THREE.Color(0xd7261e),
         emissiveIntensity: 1.6,
         transparent: true,
-        opacity: 0,
+        opacity: 1,
       });
 
       const slabGeo = new THREE.BoxGeometry(cfg.width + 1.0, 0.32, cfg.depth + 1.0);
@@ -269,7 +270,7 @@ export class HarshaScene {
         roughness: 0.35,
         metalness: 0.85,
         transparent: true,
-        opacity: 0,
+        opacity: 1,
       });
       const volumeMats = [concreteMat, glassMat, litMat, metalMat];
 
