@@ -255,9 +255,20 @@ export class HarshaScene {
         opacity: 0,
       });
 
-      const slabGeo = new THREE.BoxGeometry(cfg.width + 0.8, 0.32, cfg.depth + 0.8);
+      const slabGeo = new THREE.BoxGeometry(cfg.width + 1.0, 0.32, cfg.depth + 1.0);
       const coreGeo = new THREE.BoxGeometry(cfg.width - 1.1, FLOOR_H - 0.32, cfg.depth - 1.1);
       const mullionGeo = new THREE.BoxGeometry(0.18, FLOOR_H - 0.32, 0.35);
+      const sideMullionGeo = new THREE.BoxGeometry(0.35, FLOOR_H - 0.32, 0.18);
+      const railFrontGeo = new THREE.BoxGeometry(cfg.width + 0.9, 0.08, 0.08);
+      const railSideGeo = new THREE.BoxGeometry(0.08, 0.08, cfg.depth + 0.9);
+      const metalMat = new THREE.MeshStandardMaterial({
+        color: 0x1a1c20,
+        roughness: 0.35,
+        metalness: 0.85,
+        transparent: true,
+        opacity: 0,
+      });
+      const volumeMats = [concreteMat, glassMat, litMat, metalMat];
 
       for (let f = 0; f < cfg.floors; f++) {
         const fy = f * FLOOR_H;
@@ -273,11 +284,45 @@ export class HarshaScene {
         core.receiveShadow = true;
         group.add(core);
 
+        // Balcony railings (front, back, left, right)
+        const railY = fy + 1.15;
+        const rf = new THREE.Mesh(railFrontGeo, metalMat);
+        rf.position.set(0, railY, cfg.depth / 2 + 0.42);
+        group.add(rf);
+        const rb = new THREE.Mesh(railFrontGeo, metalMat);
+        rb.position.set(0, railY, -cfg.depth / 2 - 0.42);
+        group.add(rb);
+        const rl = new THREE.Mesh(railSideGeo, metalMat);
+        rl.position.set(-cfg.width / 2 - 0.42, railY, 0);
+        group.add(rl);
+        const rr = new THREE.Mesh(railSideGeo, metalMat);
+        rr.position.set(cfg.width / 2 + 0.42, railY, 0);
+        group.add(rr);
+
+        // Front & back mullions
         for (let m = -2; m <= 2; m++) {
-          const mullion = new THREE.Mesh(mullionGeo, concreteMat);
-          mullion.position.set(m * (cfg.width / 5), fy + FLOOR_H / 2, cfg.depth / 2 - 0.25);
-          mullion.castShadow = true;
-          group.add(mullion);
+          const mx = m * (cfg.width / 5);
+          const mf = new THREE.Mesh(mullionGeo, concreteMat);
+          mf.position.set(mx, fy + FLOOR_H / 2, cfg.depth / 2 - 0.25);
+          mf.castShadow = true;
+          group.add(mf);
+          const mb = new THREE.Mesh(mullionGeo, concreteMat);
+          mb.position.set(mx, fy + FLOOR_H / 2, -cfg.depth / 2 + 0.25);
+          mb.castShadow = true;
+          group.add(mb);
+        }
+
+        // Left & right side mullions
+        for (let s = -1; s <= 1; s++) {
+          const sz = s * (cfg.depth / 3.5);
+          const ml = new THREE.Mesh(sideMullionGeo, concreteMat);
+          ml.position.set(-cfg.width / 2 + 0.25, fy + FLOOR_H / 2, sz);
+          ml.castShadow = true;
+          group.add(ml);
+          const mr = new THREE.Mesh(sideMullionGeo, concreteMat);
+          mr.position.set(cfg.width / 2 - 0.25, fy + FLOOR_H / 2, sz);
+          mr.castShadow = true;
+          group.add(mr);
         }
 
         for (let w = 0; w < 3; w++) {
@@ -297,7 +342,7 @@ export class HarshaScene {
       this.scene.add(group);
       this.volumeGroups.push({
         group,
-        solidMats: [concreteMat, glassMat, litMat],
+        solidMats: volumeMats,
         redHalo,
         whiteCore,
         cfg,
