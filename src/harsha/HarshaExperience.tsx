@@ -138,6 +138,15 @@ export default function HarshaExperience() {
         className="fixed inset-0 z-0 h-screen w-screen pointer-events-none"
       />
 
+      {/* Soft Vignette & Subtle Film Grain */}
+      <div
+        className="fixed inset-0 z-10 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(circle at center, transparent 48%, rgba(11,11,12,0.78) 100%)',
+        }}
+      />
+
       {/* Persistent Top Bar */}
       <header className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-5 md:px-12">
         <span
@@ -205,9 +214,12 @@ export default function HarshaExperience() {
           </div>
         </section>
 
-        {/* Stop 2: The Material */}
+        {/* Stop 2: The Podium */}
         <section className="min-h-screen flex items-center px-6 md:px-16">
-          <div className="max-w-xl">
+          <div className="max-w-sm">
+            <p className="text-xs uppercase tracking-[0.25em] text-[#D7261E] mb-2">
+              The Podium
+            </p>
             <p
               className="text-3xl md:text-5xl font-medium uppercase leading-[1.05] text-[#F2F0EB]"
               style={{ fontFamily: '"Barlow Condensed", sans-serif' }}
@@ -217,30 +229,36 @@ export default function HarshaExperience() {
           </div>
         </section>
 
-        {/* Stop 3: The Lobby & Home Types */}
+        {/* Stop 3: Middle Floors */}
         <section className="min-h-screen flex items-center px-6 md:px-16">
-          <div className="max-w-xl space-y-8">
+          <div className="max-w-sm space-y-6">
+            <p className="text-xs uppercase tracking-[0.25em] text-[#D7261E]">
+              Middle Floors
+            </p>
             <div className="space-y-4 border-l-2 border-[#D7261E] pl-5">
-              <p className="text-lg md:text-xl text-[#F2F0EB]">
+              <p className="text-base md:text-lg text-[#F2F0EB]">
                 2 BHK. Room to begin. A home that is easy to run.
               </p>
-              <p className="text-lg md:text-xl text-[#F2F0EB]">
+              <p className="text-base md:text-lg text-[#F2F0EB]">
                 3 BHK. Room to grow. Space for children, parents and work.
               </p>
-              <p className="text-lg md:text-xl text-[#F2F0EB]">
+              <p className="text-base md:text-lg text-[#F2F0EB]">
                 Sky Homes. Top floors. More sky, more quiet.
               </p>
             </div>
-            <div className="space-y-2 text-sm text-[#8A8F98]">
+            <div className="space-y-2 text-xs md:text-sm text-[#8A8F98]">
               <p>1. Book a site visit. 2. Walk the site with our team. 3. See the plan and price in writing.</p>
               <p className="text-[#F2F0EB]">10 AM to 6 PM. Every day.</p>
             </div>
           </div>
         </section>
 
-        {/* Stop 4: The Blueprint */}
+        {/* Stop 4: Sky Floors */}
         <section className="min-h-screen flex items-center px-6 md:px-16">
-          <div className="max-w-xl">
+          <div className="max-w-sm">
+            <p className="text-xs uppercase tracking-[0.25em] text-[#D7261E] mb-2">
+              Sky Floors
+            </p>
             <h2
               className="text-4xl md:text-6xl font-semibold uppercase leading-none text-[#F2F0EB]"
               style={{ fontFamily: '"Barlow Condensed", sans-serif' }}
@@ -250,9 +268,12 @@ export default function HarshaExperience() {
           </div>
         </section>
 
-        {/* Stop 5: The Top */}
+        {/* Stop 5: The Crown */}
         <section className="min-h-screen flex flex-col justify-end px-6 pb-16 md:px-16 md:pb-20">
-          <div className="max-w-xl">
+          <div className="max-w-sm">
+            <p className="text-xs uppercase tracking-[0.25em] text-[#D7261E] mb-2">
+              The Crown
+            </p>
             <h2
               className="text-5xl md:text-7xl font-semibold uppercase leading-none text-[#F2F0EB]"
               style={{ fontFamily: '"Barlow Condensed", sans-serif' }}

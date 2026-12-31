@@ -1,77 +1,91 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
-const FLOOR_HEIGHT = 3.0;
-const TOTAL_FLOORS = 30;
-const TOWER_WIDTH = 18;
-const TOWER_DEPTH = 14;
+interface VolumeConfig {
+  name: string;
+  floors: number;
+  width: number;
+  depth: number;
+  yStart: number;
+  unlockStart: number;
+  unlockEnd: number;
+}
+
+const FLOOR_H = 3.0;
+const VOLUMES: VolumeConfig[] = [
+  { name: 'The Podium', floors: 4, width: 15, depth: 12, yStart: 0, unlockStart: 0.05, unlockEnd: 0.25 },
+  { name: 'Middle Floors', floors: 14, width: 11.5, depth: 9.5, yStart: 12, unlockStart: 0.26, unlockEnd: 0.50 },
+  { name: 'Sky Floors', floors: 11, width: 9.6, depth: 8.2, yStart: 54, unlockStart: 0.51, unlockEnd: 0.74 },
+  { name: 'The Crown', floors: 3, width: 8.0, depth: 7.0, yStart: 87, unlockStart: 0.75, unlockEnd: 0.90 },
+];
 
 function createConcreteTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#3b3e45';
+  ctx.fillStyle = '#3a3d44';
   ctx.fillRect(0, 0, 512, 512);
-
-  for (let i = 0; i < 18000; i++) {
-    const x = Math.random() * 512;
-    const y = Math.random() * 512;
-    const v = 45 + Math.floor(Math.random() * 45);
+  for (let i = 0; i < 14000; i++) {
+    const v = 45 + Math.floor(Math.random() * 40);
     ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.35)`;
-    ctx.fillRect(x, y, 2, 2);
-  }
-  ctx.strokeStyle = 'rgba(15,15,18,0.35)';
-  ctx.lineWidth = 1;
-  for (let y = 0; y < 512; y += 64) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
-    ctx.stroke();
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
   return tex;
 }
 
-function createPlaqueTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#222429';
-  ctx.fillRect(0, 0, 1024, 256);
-
-  for (let y = 0; y < 256; y += 2) {
-    ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`;
-    ctx.fillRect(0, y, 1024, 1);
-  }
-
-  ctx.strokeStyle = '#555963';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(18, 18, 988, 220);
-
-  ctx.fillStyle = '#D8D6D0';
-  ctx.font = '600 66px "Barlow Condensed", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('ROHITH RESIDENCES', 512, 130);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
-  return tex;
+function createBoxLine2(w: number, h: number, d: number, color: number, linewidth: number): Line2 {
+  const hw = w / 2;
+  const hd = d / 2;
+  const pts = [
+    -hw, 0, -hd,  hw, 0, -hd,
+     hw, 0, -hd,  hw, 0,  hd,
+     hw, 0,  hd, -hw, 0,  hd,
+    -hw, 0,  hd, -hw, 0, -hd,
+    -hw, h, -hd,  hw, h, -hd,
+     hw, h, -hd,  hw, h,  hd,
+     hw, h,  hd, -hw, h,  hd,
+    -hw, h,  hd, -hw, h, -hd,
+    -hw, 0, -hd, -hw, h, -hd,
+     hw, 0, -hd,  hw, h, -hd,
+     hw, 0,  hd,  hw, h,  hd,
+    -hw, 0,  hd, -hw, h,  hd,
+  ];
+  const geo = new LineGeometry();
+  geo.setPositions(pts);
+  const mat = new LineMaterial({
+    color,
+    linewidth,
+    transparent: true,
+    opacity: 1,
+    resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
+  });
+  return new Line2(geo, mat);
 }
 
 export class HarshaScene {
   private renderer: THREE.WebGLRenderer;
+  private composer: EffectComposer;
+  private bloomPass: UnrealBloomPass;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
-  private towerGroup: THREE.Group;
-  private floorGroups: THREE.Group[] = [];
-  private blueprintMeshes: THREE.LineSegments[] = [];
-  private solidMaterials: THREE.Material[] = [];
-  private blueprintMaterial: THREE.ShaderMaterial;
+  private volumeGroups: {
+    group: THREE.Group;
+    solidMats: THREE.MeshStandardMaterial[];
+    redHalo: Line2;
+    whiteCore: Line2;
+    cfg: VolumeConfig;
+  }[] = [];
+  private baseLights: THREE.Mesh[] = [];
   private redSpot: THREE.SpotLight;
   private dustPoints: THREE.Points;
   private mouseTarget = new THREE.Vector2(0, 0);
@@ -80,8 +94,6 @@ export class HarshaScene {
   private paused = false;
   private isMobile = false;
   private progress = 0;
-  private blueprintAmount = 0;
-  private loadProgress = 0;
   private clock = new THREE.Clock();
 
   constructor(private container: HTMLElement) {
@@ -94,62 +106,37 @@ export class HarshaScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setClearColor(0x0b0b0c, 1);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = this.isMobile
-      ? THREE.BasicShadowMap
-      : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x0b0b0c, 0.011);
+    this.scene.fog = new THREE.FogExp2(0x0b0b0c, 0.0085);
 
     this.camera = new THREE.PerspectiveCamera(
-      this.isMobile ? 52 : 42,
+      this.isMobile ? 54 : 42,
       container.clientWidth / container.clientHeight,
       0.2,
-      400
+      500
     );
-    this.camera.position.set(22, 4, 34);
 
-    this.blueprintMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uOpacity: { value: 0 },
-        uTime: { value: 0 },
-        uColor: { value: new THREE.Color('#D7261E') },
-      },
-      vertexShader: `
-        varying float vY;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vY = wp.y;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: `
-        uniform float uOpacity;
-        uniform float uTime;
-        uniform vec3 uColor;
-        varying float vY;
-        void main() {
-          float pulse = 0.78 + 0.22 * sin(vY * 0.45 - uTime * 2.2);
-          gl_FragColor = vec4(uColor * pulse, uOpacity);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-    });
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(container.clientWidth, container.clientHeight),
+      this.isMobile ? 0.35 : 0.6,
+      0.4,
+      0.82
+    );
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
 
-    this.towerGroup = new THREE.Group();
-    this.scene.add(this.towerGroup);
-
-    this.redSpot = new THREE.SpotLight(0xd7261e, 90, 95, Math.PI / 6, 0.55, 1.2);
+    this.redSpot = new THREE.SpotLight(0xd7261e, 95, 110, Math.PI / 6, 0.55, 1.2);
     this.dustPoints = new THREE.Points();
 
     this.buildLights();
-    this.buildGroundAndContext();
-    this.buildTower();
+    this.buildEnvironment();
+    this.buildTowerVolumes();
     this.buildDust();
 
     window.addEventListener('resize', this.onResize);
@@ -158,217 +145,187 @@ export class HarshaScene {
   }
 
   private buildLights() {
-    const ambient = new THREE.AmbientLight(0x20242c, 0.7);
-    this.scene.add(ambient);
+    this.scene.add(new THREE.AmbientLight(0x1f232b, 0.65));
+    const key = new THREE.DirectionalLight(0xdbe3f0, 1.85);
+    key.position.set(35, 80, 30);
+    this.scene.add(key);
 
-    const keyLight = new THREE.DirectionalLight(0xdbe3f0, 1.9);
-    keyLight.position.set(35, 65, 28);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(this.isMobile ? 512 : 1024, this.isMobile ? 512 : 1024);
-    keyLight.shadow.camera.near = 5;
-    keyLight.shadow.camera.far = 180;
-    keyLight.shadow.camera.left = -45;
-    keyLight.shadow.camera.right = 45;
-    keyLight.shadow.camera.top = 100;
-    keyLight.shadow.camera.bottom = -10;
-    this.scene.add(keyLight);
+    const rim = new THREE.DirectionalLight(0x4b5563, 0.75);
+    rim.position.set(-30, 30, -30);
+    this.scene.add(rim);
 
-    const rimLight = new THREE.DirectionalLight(0x4b5563, 0.8);
-    rimLight.position.set(-30, 25, -30);
-    this.scene.add(rimLight);
-
-    this.redSpot.position.set(-14, 18, 22);
-    this.redSpot.target.position.set(0, 6, 0);
+    this.redSpot.position.set(-14, 22, 24);
+    this.redSpot.target.position.set(0, 18, 0);
     this.scene.add(this.redSpot);
     this.scene.add(this.redSpot.target);
   }
 
-  private buildGroundAndContext() {
-    const groundGeo = new THREE.PlaneGeometry(320, 320);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x0f1013,
-      roughness: 0.85,
-      metalness: 0.1,
-    });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+  private buildEnvironment() {
+    const grid = new THREE.GridHelper(160, 40, 0x262930, 0x16181d);
+    grid.position.y = 0.02;
+    this.scene.add(grid);
 
-    // Subtle city silhouette blocks in the distance
-    const cityMat = new THREE.MeshStandardMaterial({
-      color: 0x121317,
-      roughness: 0.9,
-      metalness: 0.05,
+    // Thin vertical white guide lines
+    const guideMat = new THREE.LineBasicMaterial({
+      color: 0xf2f0eb,
+      transparent: true,
+      opacity: 0.16,
     });
-    for (let i = 0; i < 24; i++) {
-      const angle = (i / 24) * Math.PI * 2;
-      const dist = 65 + (i % 4) * 18;
-      const h = 12 + (i % 5) * 9;
-      const w = 8 + (i % 3) * 4;
-      const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), cityMat);
-      block.position.set(Math.cos(angle) * dist, h / 2, Math.sin(angle) * dist);
-      this.scene.add(block);
+    const corners = [
+      [-8, -6.5],
+      [8, -6.5],
+      [8, 6.5],
+      [-8, 6.5],
+    ];
+    corners.forEach(([x, z]) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(x, 0, z),
+        new THREE.Vector3(x, 125, z),
+      ]);
+      this.scene.add(new THREE.Line(geo, guideMat));
+    });
+
+    // Faint lower-structure wireframe
+    const lowerEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(17, 12, 14));
+    const lowerWire = new THREE.LineSegments(
+      lowerEdges,
+      new THREE.LineBasicMaterial({ color: 0x8a8f98, transparent: true, opacity: 0.14 })
+    );
+    lowerWire.position.y = 6;
+    this.scene.add(lowerWire);
+
+    // Small white base light points that switch on one by one
+    const ptGeo = new THREE.SphereGeometry(0.16, 8, 8);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const mat = new THREE.MeshBasicMaterial({ color: 0xf2f0eb, transparent: true, opacity: 0.08 });
+      const pt = new THREE.Mesh(ptGeo, mat);
+      pt.position.set(Math.cos(angle) * 11, 0.2, Math.sin(angle) * 9);
+      this.scene.add(pt);
+      this.baseLights.push(pt);
     }
   }
 
-  private buildTower() {
+  private buildTowerVolumes() {
     const concreteTex = createConcreteTexture();
-    const concreteMat = new THREE.MeshStandardMaterial({
-      map: concreteTex,
-      color: 0x8a8f98,
-      roughness: 0.82,
-      metalness: 0.08,
-      transparent: true,
-    });
-    const darkMetalMat = new THREE.MeshStandardMaterial({
-      color: 0x1c1e22,
-      roughness: 0.35,
-      metalness: 0.85,
-      transparent: true,
-    });
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x14181f,
-      roughness: 0.12,
-      metalness: 0.9,
-      transparent: true,
-      opacity: 0.88,
-    });
-    const litWindowMat = new THREE.MeshStandardMaterial({
-      color: 0xf2f0eb,
-      emissive: new THREE.Color(0xd7261e),
-      emissiveIntensity: 0.85,
-      roughness: 0.2,
-      transparent: true,
-    });
 
-    this.solidMaterials.push(concreteMat, darkMetalMat, glassMat, litWindowMat);
+    VOLUMES.forEach((cfg) => {
+      const group = new THREE.Group();
+      group.position.y = cfg.yStart;
+      const h = cfg.floors * FLOOR_H;
 
-    const slabGeo = new THREE.BoxGeometry(TOWER_WIDTH, 0.35, TOWER_DEPTH);
-    const coreGeo = new THREE.BoxGeometry(TOWER_WIDTH - 1.2, FLOOR_HEIGHT - 0.35, TOWER_DEPTH - 1.2);
+      const concreteMat = new THREE.MeshStandardMaterial({
+        map: concreteTex,
+        color: 0x8a8f98,
+        roughness: 0.82,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0,
+      });
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x12161d,
+        roughness: 0.1,
+        metalness: 0.9,
+        transparent: true,
+        opacity: 0,
+      });
+      const litMat = new THREE.MeshStandardMaterial({
+        color: 0xf2f0eb,
+        emissive: new THREE.Color(0xd7261e),
+        emissiveIntensity: 1.6,
+        transparent: true,
+        opacity: 0,
+      });
 
-    for (let f = 0; f < TOTAL_FLOORS; f++) {
-      const floorGroup = new THREE.Group();
-      const yBase = f * FLOOR_HEIGHT;
-      floorGroup.position.y = yBase;
+      const slabGeo = new THREE.BoxGeometry(cfg.width, 0.32, cfg.depth);
+      const coreGeo = new THREE.BoxGeometry(cfg.width - 0.9, FLOOR_H - 0.32, cfg.depth - 0.9);
 
-      const slab = new THREE.Mesh(slabGeo, concreteMat);
-      slab.position.y = 0.175;
-      slab.castShadow = true;
-      slab.receiveShadow = true;
-      floorGroup.add(slab);
+      for (let f = 0; f < cfg.floors; f++) {
+        const fy = f * FLOOR_H;
+        const slab = new THREE.Mesh(slabGeo, concreteMat);
+        slab.position.y = fy + 0.16;
+        group.add(slab);
 
-      const core = new THREE.Mesh(coreGeo, f === 0 ? glassMat : concreteMat);
-      core.position.y = FLOOR_HEIGHT / 2;
-      core.castShadow = true;
-      core.receiveShadow = true;
-      floorGroup.add(core);
+        const core = new THREE.Mesh(coreGeo, glassMat);
+        core.position.y = fy + FLOOR_H / 2;
+        group.add(core);
 
-      // Recessed window bands
-      const winCount = 4;
-      for (let w = 0; w < winCount; w++) {
-        const wx = -TOWER_WIDTH / 2 + 2.6 + w * 4.2;
-        const isLit = (f * 7 + w * 3) % 5 === 0 && f > 2;
-        const win = new THREE.Mesh(
-          new THREE.BoxGeometry(2.8, 1.85, 0.2),
-          isLit ? litWindowMat : glassMat
-        );
-        win.position.set(wx, 1.55, TOWER_DEPTH / 2 - 0.5);
-        floorGroup.add(win);
+        for (let w = 0; w < 3; w++) {
+          if ((f + w) % 4 === 0) {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 0.2), litMat);
+            win.position.set(-cfg.width / 2 + 2.5 + w * (cfg.width / 3.4), fy + 1.5, cfg.depth / 2 - 0.35);
+            group.add(win);
+          }
+        }
       }
 
-      // Blueprint wireframe overlay for this floor
-      const edges = new THREE.EdgesGeometry(slabGeo);
-      const wire = new THREE.LineSegments(edges, this.blueprintMaterial);
-      wire.position.y = 0.175;
-      floorGroup.add(wire);
-      this.blueprintMeshes.push(wire);
+      const redHalo = createBoxLine2(cfg.width + 0.12, h, cfg.depth + 0.12, 0xd7261e, this.isMobile ? 2.5 : 4.5);
+      const whiteCore = createBoxLine2(cfg.width + 0.04, h, cfg.depth + 0.04, 0xf2f0eb, this.isMobile ? 1.0 : 1.8);
+      group.add(redHalo);
+      group.add(whiteCore);
 
-      const coreEdges = new THREE.EdgesGeometry(coreGeo);
-      const coreWire = new THREE.LineSegments(coreEdges, this.blueprintMaterial);
-      coreWire.position.y = FLOOR_HEIGHT / 2;
-      floorGroup.add(coreWire);
-      this.blueprintMeshes.push(coreWire);
-
-      this.floorGroups.push(floorGroup);
-      this.towerGroup.add(floorGroup);
-    }
-
-    // Embossed "HARSHA RESIDENCES" brushed metal plaque at Stop 2
-    const plaqueMat = new THREE.MeshStandardMaterial({
-      map: createPlaqueTexture(),
-      roughness: 0.35,
-      metalness: 0.85,
-      transparent: true,
+      this.scene.add(group);
+      this.volumeGroups.push({
+        group,
+        solidMats: [concreteMat, glassMat, litMat],
+        redHalo,
+        whiteCore,
+        cfg,
+      });
     });
-    this.solidMaterials.push(plaqueMat);
-    const plaque = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.6, 0.25), plaqueMat);
-    plaque.position.set(0, 4.8, TOWER_DEPTH / 2 + 0.15);
-    this.towerGroup.add(plaque);
-
-    // Rooftop parapet & red beacon
-    const roofY = TOTAL_FLOORS * FLOOR_HEIGHT;
-    const parapet = new THREE.Mesh(
-      new THREE.BoxGeometry(TOWER_WIDTH + 0.4, 1.1, TOWER_DEPTH + 0.4),
-      darkMetalMat
-    );
-    parapet.position.y = roofY + 0.55;
-    this.towerGroup.add(parapet);
   }
 
   private buildDust() {
-    const count = this.isMobile ? 120 : 280;
-    const positions = new Float32Array(count * 3);
+    const count = this.isMobile ? 100 : 240;
+    const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 45;
-      positions[i * 3 + 1] = Math.random() * 98;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 45;
+      pos[i * 3] = (Math.random() - 0.5) * 40;
+      pos[i * 3 + 1] = Math.random() * 110;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 40;
     }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: 0xf2f0eb,
-      size: 0.12,
-      transparent: true,
-      opacity: 0.35,
-    });
-    this.dustPoints = new THREE.Points(geo, mat);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.dustPoints = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({ color: 0xf2f0eb, size: 0.12, transparent: true, opacity: 0.3 })
+    );
     this.scene.add(this.dustPoints);
   }
 
-  public setLoadProgress(value: number) {
-    this.loadProgress = Math.max(0, Math.min(1, value));
-    const visibleFloors = Math.floor(this.loadProgress * TOTAL_FLOORS);
-    this.floorGroups.forEach((fg, idx) => {
-      fg.visible = idx <= visibleFloors;
-    });
+  public setLoadProgress(_value: number) {
+    // Handled by scroll-driven volume locking
   }
 
   public setScrollProgress(p: number) {
     this.progress = Math.max(0, Math.min(1, p));
 
-    // Blueprint shader peaks around Stop 4 (0.62 - 0.80)
-    let bp = 0;
-    if (this.progress > 0.58 && this.progress < 0.84) {
-      const mid = 0.71;
-      const dist = Math.abs(this.progress - mid) / 0.13;
-      bp = Math.max(0, 1 - dist);
-    }
-    this.blueprintAmount = bp;
-    this.blueprintMaterial.uniforms.uOpacity.value = bp;
+    this.volumeGroups.forEach(({ group, solidMats, redHalo, whiteCore, cfg }) => {
+      const t = THREE.MathUtils.clamp(
+        (this.progress - cfg.unlockStart) / (cfg.unlockEnd - cfg.unlockStart),
+        0,
+        1
+      );
+      // Drop down along guide lines into place
+      group.position.y = cfg.yStart + (1 - t) * 28;
+      // Fill with solid concrete/glass after arriving
+      const solidOpacity = THREE.MathUtils.clamp((t - 0.45) / 0.55, 0, 1);
+      solidMats.forEach((m) => (m.opacity = solidOpacity));
 
-    this.solidMaterials.forEach((mat) => {
-      if ('opacity' in mat) {
-        (mat as THREE.MeshStandardMaterial).opacity = 1 - bp * 0.88;
-      }
+      const edgeOpacity = t > 0.01 ? 1 - solidOpacity * 0.7 : 0.15;
+      (redHalo.material as LineMaterial).opacity = edgeOpacity;
+      (whiteCore.material as LineMaterial).opacity = edgeOpacity;
+    });
+
+    // Base light points switch on one by one
+    const litCount = Math.floor(this.progress * this.baseLights.length * 1.4);
+    this.baseLights.forEach((pt, i) => {
+      (pt.material as THREE.MeshBasicMaterial).opacity = i <= litCount ? 0.95 : 0.08;
     });
   }
 
   public setPaused(paused: boolean) {
     this.paused = paused;
-    if (!paused && this.animId === null) {
-      this.start();
-    }
+    if (!paused && this.animId === null) this.start();
   }
 
   private onMouseMove = (e: MouseEvent) => {
@@ -379,10 +336,15 @@ export class HarshaScene {
   private onResize = () => {
     if (!this.container) return;
     this.isMobile = window.innerWidth <= 480;
-    this.camera.fov = this.isMobile ? 52 : 42;
+    this.camera.fov = this.isMobile ? 54 : 42;
     this.camera.aspect = this.container.clientWidth / this.container.clientHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    this.composer.setSize(this.container.clientWidth, this.container.clientHeight);
+    this.volumeGroups.forEach(({ redHalo, whiteCore }) => {
+      (redHalo.material as LineMaterial).resolution.set(window.innerWidth, window.innerHeight);
+      (whiteCore.material as LineMaterial).resolution.set(window.innerWidth, window.innerHeight);
+    });
   };
 
   private start() {
@@ -392,62 +354,27 @@ export class HarshaScene {
         return;
       }
       this.animId = requestAnimationFrame(loop);
-      const elapsed = this.clock.getElapsedTime();
-      this.blueprintMaterial.uniforms.uTime.value = elapsed;
-
       this.mouseCurrent.lerp(this.mouseTarget, 0.05);
       this.redSpot.position.x = -14 + this.mouseCurrent.x * 5;
-      this.redSpot.position.y = 18 - this.mouseCurrent.y * 3;
+      this.dustPoints.rotation.y = this.clock.getElapsedTime() * 0.015;
 
-      this.dustPoints.rotation.y = elapsed * 0.015;
-
-      // Continuous 5-stop camera climb from ground (y=3) to terrace (y=93)
+      // Camera tilts & rises with volumes, then pulls back at the end to show full height
       const p = this.progress;
-      const distScale = this.isMobile ? 1.28 : 1.0;
+      const dScale = this.isMobile ? 1.35 : 1.0;
+      let camY = THREE.MathUtils.lerp(8, 86, Math.min(1, p / 0.85));
+      let camZ = THREE.MathUtils.lerp(36 * dScale, 42 * dScale, Math.min(1, p / 0.85));
+      let lookY = THREE.MathUtils.lerp(14, 78, Math.min(1, p / 0.85));
 
-      let camX = 20 * distScale;
-      let camY = 3.5;
-      let camZ = 34 * distScale;
-      let lookY = 12;
-
-      if (p < 0.25) {
-        // Stop 1 -> Stop 2 (Arrival -> Material plaque close-up)
-        const t = p / 0.25;
-        camX = THREE.MathUtils.lerp(20 * distScale, 4 * distScale, t);
-        camY = THREE.MathUtils.lerp(3.5, 5.2, t);
-        camZ = THREE.MathUtils.lerp(34 * distScale, 15 * distScale, t);
-        lookY = THREE.MathUtils.lerp(12, 4.8, t);
-      } else if (p < 0.5) {
-        // Stop 2 -> Stop 3 (Material -> Lobby entrance)
-        const t = (p - 0.25) / 0.25;
-        camX = THREE.MathUtils.lerp(4 * distScale, 0, t);
-        camY = THREE.MathUtils.lerp(5.2, 2.2, t);
-        camZ = THREE.MathUtils.lerp(15 * distScale, 11 * distScale, t);
-        lookY = THREE.MathUtils.lerp(4.8, 2.5, t);
-      } else if (p < 0.75) {
-        // Stop 3 -> Stop 4 (Lobby -> Blueprint climb)
-        const t = (p - 0.5) / 0.25;
-        camX = THREE.MathUtils.lerp(0, -18 * distScale, t);
-        camY = THREE.MathUtils.lerp(2.2, 52, t);
-        camZ = THREE.MathUtils.lerp(11 * distScale, 28 * distScale, t);
-        lookY = THREE.MathUtils.lerp(2.5, 48, t);
-      } else {
-        // Stop 4 -> Stop 5 (Blueprint -> Top terrace & city view)
-        const t = (p - 0.75) / 0.25;
-        camX = THREE.MathUtils.lerp(-18 * distScale, 14 * distScale, t);
-        camY = THREE.MathUtils.lerp(52, 93.5, t);
-        camZ = THREE.MathUtils.lerp(28 * distScale, 22 * distScale, t);
-        lookY = THREE.MathUtils.lerp(48, 88, t);
+      if (p > 0.85) {
+        const pull = (p - 0.85) / 0.15;
+        camY = THREE.MathUtils.lerp(86, 54, pull);
+        camZ = THREE.MathUtils.lerp(42 * dScale, 118 * dScale, pull);
+        lookY = THREE.MathUtils.lerp(78, 48, pull);
       }
 
-      this.camera.position.set(
-        camX + this.mouseCurrent.x * 0.8,
-        camY - this.mouseCurrent.y * 0.4,
-        camZ
-      );
+      this.camera.position.set(this.mouseCurrent.x * 1.2, camY - this.mouseCurrent.y * 0.5, camZ);
       this.camera.lookAt(0, lookY, 0);
-
-      this.renderer.render(this.scene, this.camera);
+      this.composer.render();
     };
     this.animId = requestAnimationFrame(loop);
   }
