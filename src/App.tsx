@@ -1,40 +1,281 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import ErrorBoundary from './components/ErrorBoundary';
-import AuthSelection from './components/AuthSelection';
-import HarshaExperience from './harsha/HarshaExperience';
+import React, { useState } from 'react';
 
-// Import our interface entry points
-import BuyerInterface from './BuyerInterface';
-import SellerInterface from './SellerInterface';
+interface ChocolateBox {
+  id: string;
+  name: string;
+  notes: string;
+  pieces: string;
+  price: number;
+}
 
-// Final App component with clear, explicit routing
+const CHOCOLATE_BOXES: ChocolateBox[] = [
+  {
+    id: 'single-origin',
+    name: '70% Single-Origin Dark',
+    notes: 'Roasted cacao nibs, espresso, dark cherry',
+    pieces: '12 Pieces',
+    price: 890,
+  },
+  {
+    id: 'hazelnut-praline',
+    name: 'Piedmont Hazelnut Praline',
+    notes: 'Caramelized hazelnut, silky milk ganache',
+    pieces: '16 Pieces',
+    price: 1190,
+  },
+  {
+    id: 'salted-caramel',
+    name: 'Sea-Salt Caramel Truffles',
+    notes: 'Burnt butter caramel, flaky Maldon salt',
+    pieces: '12 Pieces',
+    price: 950,
+  },
+  {
+    id: 'reserve-tasting',
+    name: 'The Reserve Tasting Box',
+    notes: 'Curated assortment of all signature ganaches',
+    pieces: '24 Pieces',
+    price: 1850,
+  },
+];
+
 export default function App() {
+  const [selectedBox, setSelectedBox] = useState<string>(CHOCOLATE_BOXES[0].id);
+  const [quantity, setQuantity] = useState<number>(1);
+  const [customerName, setCustomerName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [date, setDate] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const activeBox = CHOCOLATE_BOXES.find((b) => b.id === selectedBox) || CHOCOLATE_BOXES[0];
+  const total = activeBox.price * quantity;
+
+  const handleBook = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitted(true);
+  };
+
   return (
-    <ErrorBoundary>
-      <Router>
-        <div className="min-h-screen bg-slate-950 font-sans">
-          <Routes>
-            {/* Landing & Selection */}
-            <Route path="/" element={<HarshaExperience />} />
-            <Route path="/selection" element={<AuthSelection />} />
+    <div className="min-h-screen bg-[#FAF7F2] text-[#2B1810]" style={{ fontFamily: '"Inter", sans-serif' }}>
+      {/* Cover Section with Slow Zoom-In / Zoom-Out & Huge White Slide-In Text */}
+      <section className="relative h-screen w-full overflow-hidden bg-[#1D100A]">
+        <img
+          src="/cho.avif"
+          alt="Handcrafted artisanal chocolates"
+          className="absolute inset-0 h-full w-full object-cover animate-ken-burns"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1D100A]/85 via-[#1D100A]/35 to-[#1D100A]/45" />
 
-            {/* Seller Experience - Grouped under /seller */}
-            <Route path="/seller/*" element={<SellerInterface />} />
-            
-            {/* Direct Add Property - Let the component handle its own auth/redirect logic internally as it did before */}
-            <Route path="/add-property/*" element={<SellerInterface />} />
+        <header className="relative z-10 flex items-center justify-between px-6 py-6 md:px-14">
+          <span
+            className="text-xl md:text-2xl tracking-[0.2em] uppercase text-white font-semibold"
+            style={{ fontFamily: '"Cormorant Garamond", serif' }}
+          >
+            Velvet Cacao
+          </span>
+          <a
+            href="#book"
+            className="border border-white/60 bg-white/10 backdrop-blur-sm px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-white hover:bg-white hover:text-[#2B1810] transition-colors"
+          >
+            Book Chocolates
+          </a>
+        </header>
 
-            {/* Buyer Experience - Unified under the BuyerInterface file as requested */}
-            <Route path="/viewer/*" element={<BuyerInterface />} />
-            <Route path="/property/*" element={<BuyerInterface />} />
-            
-            {/* Redirect legacy or unknown paths to viewer for safety */}
-            <Route path="/home" element={<Navigate to="/viewer" replace />} />
-            <Route path="*" element={<BuyerInterface />} />
-          </Routes>
+        <div className="relative z-10 flex h-[calc(100vh-88px)] flex-col justify-end px-6 pb-16 md:px-14 md:pb-24">
+          <h1
+            className="animate-slide-up text-6xl sm:text-7xl md:text-9xl font-semibold uppercase leading-[0.9] tracking-tight text-white max-w-4xl"
+            style={{ fontFamily: '"Cormorant Garamond", serif' }}
+          >
+            Pure Cacao.
+            <br />
+            Crafted Slow.
+          </h1>
+          <p className="animate-slide-up-delay mt-5 max-w-md text-sm md:text-base text-white/85">
+            Small-batch artisanal chocolates tempered by hand. Reserve your box for gifting or private tasting.
+          </p>
         </div>
-      </Router>
-    </ErrorBoundary>
+      </section>
+
+      {/* Curated Collection (White & Brown Theme) */}
+      <section className="mx-auto max-w-6xl px-6 py-20 md:px-12 md:py-28">
+        <div className="mb-14 flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[#2B1810]/15 pb-8">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-[#8C5A3C]">The Collection</p>
+            <h2
+              className="mt-2 text-4xl md:text-5xl font-semibold text-[#2B1810]"
+              style={{ fontFamily: '"Cormorant Garamond", serif' }}
+            >
+              Signature Chocolate Boxes
+            </h2>
+          </div>
+          <p className="text-sm text-[#6B4A38] max-w-sm">
+            Freshly tempered every morning using single-origin cacao butter and zero preservatives.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {CHOCOLATE_BOXES.map((box) => {
+            const isSelected = box.id === selectedBox;
+            return (
+              <button
+                key={box.id}
+                type="button"
+                onClick={() => {
+                  setSelectedBox(box.id);
+                  setSubmitted(false);
+                }}
+                className={`text-left p-8 border transition-all ${
+                  isSelected
+                    ? 'border-[#2B1810] bg-[#2B1810] text-[#FAF7F2] shadow-lg'
+                    : 'border-[#2B1810]/15 bg-white text-[#2B1810] hover:border-[#8C5A3C]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span
+                      className={`text-xs uppercase tracking-[0.2em] ${
+                        isSelected ? 'text-[#D4B08C]' : 'text-[#8C5A3C]'
+                      }`}
+                    >
+                      {box.pieces}
+                    </span>
+                    <h3
+                      className="mt-2 text-2xl font-semibold"
+                      style={{ fontFamily: '"Cormorant Garamond", serif' }}
+                    >
+                      {box.name}
+                    </h3>
+                  </div>
+                  <span className="text-lg font-medium">₹{box.price}</span>
+                </div>
+                <p
+                  className={`mt-3 text-sm ${
+                    isSelected ? 'text-[#FAF7F2]/80' : 'text-[#6B4A38]'
+                  }`}
+                >
+                  {box.notes}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Booking Form */}
+      <section id="book" className="bg-[#2B1810] text-[#FAF7F2] py-20 px-6 md:px-12">
+        <div className="mx-auto max-w-3xl">
+          <p className="text-xs uppercase tracking-[0.25em] text-[#D4B08C]">Reservation</p>
+          <h2
+            className="mt-2 text-4xl md:text-5xl font-semibold"
+            style={{ fontFamily: '"Cormorant Garamond", serif' }}
+          >
+            Book Your Chocolate Box
+          </h2>
+
+          {submitted ? (
+            <div className="mt-10 border border-[#D4B08C]/40 bg-[#3A2218] p-8">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#D4B08C]">Confirmed</p>
+              <h3
+                className="mt-2 text-3xl font-semibold"
+                style={{ fontFamily: '"Cormorant Garamond", serif' }}
+              >
+                Thank you, {customerName || 'Guest'}.
+              </h3>
+              <p className="mt-3 text-sm text-[#FAF7F2]/80">
+                Reserved <strong>{quantity} × {activeBox.name}</strong> (Total: ₹{total}) for{' '}
+                <strong>{date || 'your selected date'}</strong>. We will reach out on{' '}
+                <strong>{phone}</strong> to confirm delivery.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSubmitted(false)}
+                className="mt-6 border border-[#D4B08C] px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-[#D4B08C] hover:bg-[#D4B08C] hover:text-[#2B1810] transition-colors"
+              >
+                Book Another Box
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleBook} className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 border border-[#FAF7F2]/15 bg-[#3A2218] p-5">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-[#D4B08C]">Selected Box</p>
+                  <p className="mt-1 text-lg font-medium">{activeBox.name}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="text-xs uppercase tracking-[0.15em] text-[#FAF7F2]/70">
+                    Qty
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={25}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
+                    className="w-20 border border-[#FAF7F2]/25 bg-[#2B1810] px-3 py-2 text-center text-white focus:border-[#D4B08C] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.18em] text-[#D4B08C] mb-2">
+                  Your Name
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className="w-full border border-[#FAF7F2]/20 bg-[#3A2218] px-4 py-3 text-white placeholder:text-white/40 focus:border-[#D4B08C] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.18em] text-[#D4B08C] mb-2">
+                  Phone / WhatsApp
+                </label>
+                <input
+                  required
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full border border-[#FAF7F2]/20 bg-[#3A2218] px-4 py-3 text-white placeholder:text-white/40 focus:border-[#D4B08C] focus:outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs uppercase tracking-[0.18em] text-[#D4B08C] mb-2">
+                  Preferred Delivery / Pickup Date
+                </label>
+                <input
+                  required
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full border border-[#FAF7F2]/20 bg-[#3A2218] px-4 py-3 text-white focus:border-[#D4B08C] focus:outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
+                <p className="text-lg">
+                  Total: <span className="font-semibold text-[#D4B08C]">₹{total}</span>
+                </p>
+                <button
+                  type="submit"
+                  className="bg-[#FAF7F2] text-[#2B1810] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#D4B08C] transition-colors cursor-pointer"
+                >
+                  Confirm Booking
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
+
+      <footer className="bg-[#1D100A] text-[#FAF7F2]/60 py-8 px-6 text-center text-xs tracking-widest uppercase">
+        Velvet Cacao — Artisanal Chocolate Studio
+      </footer>
+    </div>
   );
 }
