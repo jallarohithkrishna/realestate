@@ -11,6 +11,7 @@ interface ChocolateBox {
   notes: string;
   pieces: string;
   price: number;
+  image: string;
 }
 
 const CHOCOLATE_BOXES: ChocolateBox[] = [
@@ -20,6 +21,7 @@ const CHOCOLATE_BOXES: ChocolateBox[] = [
     notes: 'Roasted cacao nibs, dark cherry, velvety espresso finish',
     pieces: '12 Pieces',
     price: 38,
+    image: 'https://images.unsplash.com/photo-1548907040-4baa42d10919?auto=format&fit=crop&w=900&q=80',
   },
   {
     id: 'gold-praline',
@@ -27,6 +29,7 @@ const CHOCOLATE_BOXES: ChocolateBox[] = [
     notes: 'Piedmont roasted hazelnut, silky milk chocolate ganache',
     pieces: '16 Pieces',
     price: 54,
+    image: 'https://images.unsplash.com/photo-1511381939415-e44015466834?auto=format&fit=crop&w=900&q=80',
   },
   {
     id: 'champagne-truffle',
@@ -34,6 +37,7 @@ const CHOCOLATE_BOXES: ChocolateBox[] = [
     notes: 'Aged Marc de Champagne cream, flaky Maldon sea salt',
     pieces: '12 Pieces',
     price: 46,
+    image: 'https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=900&q=80',
   },
   {
     id: 'grand-atelier',
@@ -41,6 +45,7 @@ const CHOCOLATE_BOXES: ChocolateBox[] = [
     notes: 'Curated collector’s box of all signature ganaches & pralines',
     pieces: '24 Pieces',
     price: 88,
+    image: 'https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop&w=900&q=80',
   },
 ];
 
@@ -187,13 +192,21 @@ export default function App() {
                   setSelectedBox(box.id);
                   setSubmitted(false);
                 }}
-                className={`stagger-card text-left p-8 md:p-10 border transition-all duration-300 cursor-pointer ${
+                className={`stagger-card group overflow-hidden text-left border transition-all duration-300 cursor-pointer ${
                   isSelected
                     ? 'border-[#2B1810] bg-[#2B1810] text-[#FAF7F2] shadow-2xl -translate-y-1'
                     : 'border-[#2B1810]/15 bg-white text-[#2B1810] hover:border-[#8C5A3C] hover:-translate-y-1'
                 }`}
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="h-56 w-full overflow-hidden bg-[#1D100A]">
+                  <img
+                    src={box.image}
+                    alt={box.name}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-8 md:p-10">
+                  <div className="flex items-start justify-between gap-4">
                   <div>
                     <span
                       className={`text-xs uppercase tracking-[0.22em] ${
@@ -218,6 +231,7 @@ export default function App() {
                 >
                   {box.notes}
                 </p>
+                </div>
               </button>
             );
           })}
