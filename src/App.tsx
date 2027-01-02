@@ -15,32 +15,32 @@ interface ChocolateBox {
 
 const CHOCOLATE_BOXES: ChocolateBox[] = [
   {
-    id: 'single-origin',
-    name: '70% Single-Origin Dark',
-    notes: 'Roasted cacao nibs, espresso, dark cherry',
+    id: 'madagascar-dark',
+    name: '72% Madagascar Single-Origin',
+    notes: 'Roasted cacao nibs, dark cherry, velvety espresso finish',
     pieces: '12 Pieces',
-    price: 890,
+    price: 38,
   },
   {
-    id: 'hazelnut-praline',
-    name: 'Piedmont Hazelnut Praline',
-    notes: 'Caramelized hazelnut, silky milk ganache',
+    id: 'gold-praline',
+    name: '24K Gold-Leaf Hazelnut Praline',
+    notes: 'Piedmont roasted hazelnut, silky milk chocolate ganache',
     pieces: '16 Pieces',
-    price: 1190,
+    price: 54,
   },
   {
-    id: 'salted-caramel',
-    name: 'Sea-Salt Caramel Truffles',
-    notes: 'Burnt butter caramel, flaky Maldon salt',
+    id: 'champagne-truffle',
+    name: 'Champagne & Sea-Salt Truffles',
+    notes: 'Aged Marc de Champagne cream, flaky Maldon sea salt',
     pieces: '12 Pieces',
-    price: 950,
+    price: 46,
   },
   {
-    id: 'reserve-tasting',
-    name: 'The Reserve Tasting Box',
-    notes: 'Curated assortment of all signature ganaches',
+    id: 'grand-atelier',
+    name: 'The Grand Atelier Reserve',
+    notes: 'Curated collector’s box of all signature ganaches & pralines',
     pieces: '24 Pieces',
-    price: 1850,
+    price: 88,
   },
 ];
 
@@ -209,7 +209,7 @@ export default function App() {
                       {box.name}
                     </h3>
                   </div>
-                  <span className="text-xl font-medium">₹{box.price}</span>
+                  <span className="text-xl font-medium">${box.price}</span>
                 </div>
                 <p
                   className={`mt-4 text-sm md:text-base ${
@@ -249,7 +249,7 @@ export default function App() {
                 Thank you, {customerName || 'Guest'}.
               </h3>
               <p className="mt-3 text-base text-[#FAF7F2]/80">
-                Reserved <strong>{quantity} × {activeBox.name}</strong> (Total: ₹{total}) for{' '}
+                Reserved <strong>{quantity} × {activeBox.name}</strong> (Total: ${total}) for{' '}
                 <strong>{date || 'your selected date'}</strong>. We will reach out on{' '}
                 <strong>{phone}</strong> to confirm delivery.
               </p>
@@ -326,7 +326,7 @@ export default function App() {
 
               <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-4">
                 <p className="text-2xl">
-                  Total: <span className="font-semibold text-[#D4B08C]">₹{total}</span>
+                  Total: <span className="font-semibold text-[#D4B08C]">${total}</span>
                 </p>
                 <button
                   type="submit"
